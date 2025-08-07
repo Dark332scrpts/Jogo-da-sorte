@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caixas da Sorte</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 400px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background: rgba(0, 0, 0, 0.3);
+            position: relative;
+        }
+
+        .header {
+            padding: 20px;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.4);
+            border-bottom: 2px solid #4CAF50;
+        }
+
+        .coins {
+            font-size: 24px;
+            color: #FFD700;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .coin-icon {
+            width: 30px;
+            height: 30px;
+            background: radial-gradient(circle, #FFD700, #FFA500);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #8B4513;
+        }
+
+        .game-area {
+            padding: 20px;
+            text-align: center;
+        }
+
+        .boxes-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .mystery-box {
+            width: 100%;
+            height: 120px;
+            background: linear-gradient(145deg, #4a4a4a, #2d2d2d);
+            border: 3px solid #666;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .mystery-box:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .mystery-box.opening {
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .box-price {
+            font-size: 18px;
+            color: #FFD700;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .box-sparkle {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, transparent 40%, rgba(255, 255, 255, 0.3) 50%, transparent 60%);
+            animation: sparkle 2s infinite;
+        }
+
+        @keyframes sparkle {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .inventory {
+            margin-top: 30px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+        }
+
+        .inventory-title {
+            font-size: 20px;
+            margin-bottom: 15px;
+            text-align: center;
+            color: #4CAF50;
+        }
+
+        .items-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .item-slot {
+            aspect-ratio: 1;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid #444;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .item-slot.common {
+            border-color: #9E9E9E;
+            background: rgba(158, 158, 158, 0.2);
+        }
+
+        .item-slot.rare {
+            border-color: #2196F3;
+            background: rgba(33, 150, 243, 0.2);
+            box-shadow: 0 0 10px rgba(33, 150, 243, 0.3);
+        }
+
+        .item-slot.epic {
+            border-color: #9C27B0;
+            background: rgba(156, 39, 176, 0.2);
+            box-shadow: 0 0 15px rgba(156, 39, 176, 0.4);
+        }
+
+        .item-slot.legendary {
+            border-color: #FF9800;
+            background: rgba(255, 152, 0, 0.2);
+            box-shadow: 0 0 20px rgba(255, 152, 0, 0.5);
+            animation: legendaryGlow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes legendaryGlow {
+            from { box-shadow: 0 0 20px rgba(255, 152, 0, 0.5); }
+            to { box-shadow: 0 0 30px rgba(255, 152, 0, 0.8); }
+        }
+
+        .reward-popup {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .reward-content {
+            background: linear-gradient(145deg, #2d2d2d, #1a1a1a);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 300px;
+            border: 3px solid;
+            animation: popIn 0.5s ease-out;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .reward-item {
+            font-size: 24px;
+            margin: 20px 0;
+            font-weight: bold;
+        }
+
+        .close-popup {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background 0.3s;
+        }
+
+        .close-popup:hover {
+            background: #45a049;
+        }
+
+        .shop-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #FF9800;
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(255, 152, 0, 0.3);
+            transition: all 0.3s;
+            z-index: 100;
+        }
+
+        .shop-toggle:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(255, 152, 0, 0.4);
+        }
+
+        .shop {
+            position: fixed;
+            top: 0;
+            right: -350px;
+            width: 350px;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.9);
+            transition: right 0.3s ease;
+            padding: 20px;
+            z-index: 99;
+            border-left: 2px solid #FF9800;
+        }
+
+        .shop.open {
+            right: 0;
+        }
+
+        .shop-header {
+            text-align: center;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #FF9800;
+            margin-bottom: 20px;
+        }
+
+        .shop-item {
+            background: rgba(255, 255, 255, 0.1);
+            margin: 15px 0;
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #444;
+            transition: all 0.3s;
+        }
+
+        .shop-item:hover {
+            border-color: #FF9800;
+            background: rgba(255, 152, 0, 0.1);
+        }
+
+        .buy-btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+
+        .buy-btn:hover {
+            background: #45a049;
+        }
+
+        .buy-btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+        }
+
+        .rarity-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+
+        .common-indicator { background: #9E9E9E; }
+        .rare-indicator { background: #2196F3; }
+        .epic-indicator { background: #9C27B0; }
+        .legendary-indicator { background: #FF9800; }
+
+        @media (max-width: 480px) {
+            .shop {
+                width: 100%;
+                right: -100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="coins">
+                <div class="coin-icon">₹</div>
+                <span id="coinCount">1000</span>
+            </div>
+            <h1>Caixas da Sorte</h1>
+        </div>
+
+        <div class="game-area">
+            <div class="boxes-container">
+                <div class="mystery-box" onclick="openBox('basic')">
+                    <div class="box-sparkle"></div>
+                    <div>📦</div>
+                    <div style="font-size: 14px; margin-top: 5px;">Caixa Básica</div>
+                    <div class="box-price">100 moedas</div>
+                </div>
+                <div class="mystery-box" onclick="openBox('premium')">
+                    <div class="box-sparkle"></div>
+                    <div>✨📦</div>
+                    <div style="font-size: 14px; margin-top: 5px;">Caixa Premium</div>
+                    <div class="box-price">250 moedas</div>
+                </div>
+                <div class="mystery-box" onclick="openBox('legendary')">
+                    <div class="box-sparkle"></div>
+                    <div>🌟📦</div>
+                    <div style="font-size: 14px; margin-top: 5px;">Caixa Lendária</div>
+                    <div class="box-price">500 moedas</div>
+                </div>
+                <div class="mystery-box" onclick="openBox('mythical')">
+                    <div class="box-sparkle"></div>
+                    <div>💎📦</div>
+                    <div style="font-size: 14px; margin-top: 5px;">Caixa Mítica</div>
+                    <div class="box-price">1000 moedas</div>
+                </div>
+            </div>
+
+            <div class="inventory">
+                <div class="inventory-title">📋 Meu Inventário</div>
+                <div class="items-grid" id="inventory"></div>
+            </div>
+        </div>
+    </div>
+
+    <button class="shop-toggle" onclick="toggleShop()">🛒</button>
+
+    <div class="shop" id="shop">
+        <div class="shop-header">
+            <h2>🛒 Loja</h2>
+        </div>
+        
+        <div class="shop-item">
+            <h3>💰 Pacote de Moedas Pequeno</h3>
+            <p>500 moedas</p>
+            <button class="buy-btn" onclick="buyCoins(500, 'free')">Grátis (Assistir Anúncio)</button>
+        </div>
+        
+        <div class="shop-item">
+            <h3>💰 Pacote de Moedas Grande</h3>
+            <p>2000 moedas</p>
+            <button class="buy-btn" onclick="buyCoins(2000, 'premium')">R$ 4,99</button>
+        </div>
+        
+        <div class="shop-item">
+            <h3>🎁 Oferta Especial</h3>
+            <p>5000 moedas + Caixa Bônus</p>
+            <button class="buy-btn" onclick="buySpecialOffer()">R$ 9,99</button>
+        </div>
+    </div>
+
+    <div class="reward-popup" id="rewardPopup">
+        <div class="reward-content" id="rewardContent">
+            <h2>🎉 Parabéns!</h2>
+            <div class="reward-item" id="rewardItem"></div>
+            <p id="rewardDescription"></p>
+            <button class="close-popup" onclick="closeRewardPopup()">Continuar</button>
+        </div>
+    </div>
+
+    <script>
+        let coins = 1000;
+        let inventory = [];
+
+        const items = {
+            basic: [
+                { name: "Pedra", rarity: "common", emoji: "🪨" },
+                { name: "Madeira", rarity: "common", emoji: "🪵" },
+                { name: "Ferro", rarity: "rare", emoji: "⚙️" },
+                { name: "Prata", rarity: "rare", emoji: "🥈" },
+                { name: "Ouro", rarity: "epic", emoji: "🥇" }
+            ],
+            premium: [
+                { name: "Ferro", rarity: "common", emoji: "⚙️" },
+                { name: "Prata", rarity: "rare", emoji: "🥈" },
+                { name: "Ouro", rarity: "rare", emoji: "🥇" },
+                { name: "Cristal", rarity: "epic", emoji: "💎" },
+                { name: "Runa Mágica", rarity: "legendary", emoji: "🔮" }
+            ],
+            legendary: [
+                { name: "Prata", rarity: "common", emoji: "🥈" },
+                { name: "Ouro", rarity: "rare", emoji: "🥇" },
+                { name: "Cristal", rarity: "epic", emoji: "💎" },
+                { name: "Runa Mágica", rarity: "epic", emoji: "🔮" },
+                { name: "Espada Lendária", rarity: "legendary", emoji: "⚔️" }
+            ],
+            mythical: [
+                { name: "Cristal", rarity: "rare", emoji: "💎" },
+                { name: "Runa Mágica", rarity: "epic", emoji: "🔮" },
+                { name: "Espada Lendária", rarity: "epic", emoji: "⚔️" },
+                { name: "Dragão Bebê", rarity: "legendary", emoji: "🐲" },
+                { name: "Coroa dos Reis", rarity: "legendary", emoji: "👑" }
+            ]
+        };
+
+        const boxPrices = {
+            basic: 100,
+            premium: 250,
+            legendary: 500,
+            mythical: 1000
+        };
+
+        const rarityWeights = {
+            basic: { common: 60, rare: 30, epic: 8, legendary: 2 },
+            premium: { common: 40, rare: 35, epic: 20, legendary: 5 },
+            legendary: { common: 25, rare: 35, epic: 30, legendary: 10 },
+            mythical: { common: 10, rare: 25, epic: 40, legendary: 25 }
+        };
+
+        function updateCoins() {
+            document.getElementById('coinCount').textContent = coins;
+        }
+
+        function openBox(boxType) {
+            const price = boxPrices[boxType];
+            
+            if (coins < price) {
+                alert("Moedas insuficientes!");
+                return;
+            }
+
+            coins -= price;
+            updateCoins();
+
+            // Animação de abertura
+            const boxes = document.querySelectorAll('.mystery-box');
+            boxes.forEach(box => box.classList.add('opening'));
+
+            setTimeout(() => {
+                boxes.forEach(box => box.classList.remove('opening'));
+                const reward = getRandomReward(boxType);
+                inventory.push(reward);
+                showReward(reward);
+                updateInventory();
+            }, 500);
+        }
+
+        function getRandomReward(boxType) {
+            const weights = rarityWeights[boxType];
+            const totalWeight = Object.values(weights).reduce((a, b) => a + b, 0);
+            let random = Math.random() * totalWeight;
+
+            let selectedRarity = 'common';
+            for (const [rarity, weight] of Object.entries(weights)) {
+                random -= weight;
+                if (random <= 0) {
+                    selectedRarity = rarity;
+                    break;
+                }
+            }
+
+            const availableItems = items[boxType].filter(item => item.rarity === selectedRarity);
+            return availableItems[Math.floor(Math.random() * availableItems.length)];
+        }
+
+        function showReward(reward) {
+            const popup = document.getElementById('rewardPopup');
+            const content = document.getElementById('rewardContent');
+            const rewardItem = document.getElementById('rewardItem');
+            const rewardDescription = document.getElementById('rewardDescription');
+
+            content.className = 'reward-content ' + reward.rarity;
+            rewardItem.textContent = `${reward.emoji} ${reward.name}`;
+            rewardDescription.textContent = `Raridade: ${reward.rarity.toUpperCase()}`;
+
+            popup.style.display = 'flex';
+        }
+
+        function closeRewardPopup() {
+            document.getElementById('rewardPopup').style.display = 'none';
+        }
+
+        function updateInventory() {
+            const inventoryEl = document.getElementById('inventory');
+            inventoryEl.innerHTML = '';
+
+            // Contar itens por tipo
+            const itemCounts = {};
+            inventory.forEach(item => {
+                const key = `${item.name}_${item.rarity}`;
+                itemCounts[key] = itemCounts[key] || { ...item, count: 0 };
+                itemCounts[key].count++;
+            });
+
+            // Mostrar itens únicos com contador
+            Object.values(itemCounts).forEach(item => {
+                const slot = document.createElement('div');
+                slot.className = `item-slot ${item.rarity}`;
+                slot.innerHTML = `
+                    <div style="font-size: 20px;">${item.emoji}</div>
+                    <div style="font-size: 10px;">${item.name}</div>
+                    <div style="font-size: 9px; color: #ccc;">x${item.count}</div>
+                `;
+                inventoryEl.appendChild(slot);
+            });
+
+            // Preencher slots vazios
+            while (inventoryEl.children.length < 12) {
+                const emptySlot = document.createElement('div');
+                emptySlot.className = 'item-slot';
+                inventoryEl.appendChild(emptySlot);
+            }
+        }
+
+        function toggleShop() {
+            const shop = document.getElementById('shop');
+            shop.classList.toggle('open');
+        }
+
+        function buyCoins(amount, type) {
+            if (type === 'free') {
+                alert('Assistindo anúncio... (simulado)');
+                coins += amount;
+                updateCoins();
+            } else {
+                alert(`Compra simulada de ${amount} moedas por ${type === 'premium' ? 'R$ 4,99' : 'R$ 9,99'}`);
+            }
+        }
+
+        function buySpecialOffer() {
+            alert('Oferta especial comprada! (simulado)');
+            coins += 5000;
+            updateCoins();
+            // Adicionar caixa bônus
+            const bonusReward = getRandomReward('legendary');
+            inventory.push(bonusReward);
+            updateInventory();
+            showReward(bonusReward);
+        }
+
+        // Fechar loja ao clicar fora
+        document.addEventListener('click', (e) => {
+            const shop = document.getElementById('shop');
+            const toggle = document.querySelector('.shop-toggle');
+            
+            if (!shop.contains(e.target) && !toggle.contains(e.target)) {
+                shop.classList.remove('open');
+            }
+        });
+
+        // Inicializar
+        updateCoins();
+        updateInventory();
+
+        // Dar moedas grátis a cada 30 segundos (para demonstração)
+        setInterval(() => {
+            coins += 50;
+            updateCoins();
+        }, 30000);
+    </script>
+</body>
+  </html>
+      
